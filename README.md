@@ -1,3 +1,7 @@
-# 쇼핑몰
+# 루시 (LUCY)
 
-준비 중입니다.
+반려동물 의류 쇼핑몰
+
+- DB: Supabase `lucy-shop` (서울)
+- 결제: 토스페이먼츠
+- 스키마: `supabase/migrations/`
