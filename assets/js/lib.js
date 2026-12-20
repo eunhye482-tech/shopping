@@ -75,6 +75,7 @@ export async function renderChrome({ active } = {}) {
   const header = document.getElementById('site-header');
   if (header) {
     header.innerHTML = `
+      <div role="note" style="background:#23251d;color:#fff;text-align:center;font-size:14px;font-weight:600;padding:9px 16px">오픈 준비 중이에요. 아직 주문할 수 없고, 보이는 상품은 샘플이에요.</div>
       ${free ? `<div class="topbar"><span>${free}</span><span>포토 리뷰 작성 시 적립금 지급</span></div>` : ''}
       <header class="site-header"><div class="wrap">
         <a class="logo" href="index.html" aria-label="루시 홈">${LOGO}<b>LUCY</b><span>루시</span></a>
