@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비밀번호 찾기 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap section" style="max-width:440px">
+  <h1 style="font-size:26px;letter-spacing:-.6px;margin:32px 0 16px;text-align:center" id="title">비밀번호 찾기</h1>
+
+  <form id="ask" class="box" novalidate>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.7">가입한 이메일을 입력하면 비밀번호를 새로 정하는 링크를 보내 드려요.</p>
+    <div class="field"><label for="email">이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+    <p id="ask-msg" role="status" style="margin:0 0 10px;min-height:20px;font-size:14px"></p>
+    <button class="btn btn-primary btn-block" type="submit">재설정 링크 받기</button>
+  </form>
+
+  <form id="set" class="box" novalidate hidden>
+    <div class="field"><label for="pw">새 비밀번호</label><input class="input" id="pw" type="password" autocomplete="new-password" aria-describedby="pw-help"><span class="help" id="pw-help">8자 이상, 영문과 숫자를 섞어 주세요.</span></div>
+    <div class="field"><label for="pw2">새 비밀번호 확인</label><input class="input" id="pw2" type="password" autocomplete="new-password"></div>
+    <p id="set-err" class="error" role="alert" style="margin:0 0 10px;min-height:20px"></p>
+    <button class="btn btn-primary btn-block" type="submit">비밀번호 바꾸기</button>
+  </form>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { sb, renderChrome, authErrorText, validPassword, pageUrl } from './assets/js/lib.js';
+renderChrome();
+const $ = (id) => document.getElementById(id);
+
+// 메일 링크로 들어오면 비밀번호 새로 정하기 화면
+const showSet = () => { $('ask').hidden = true; $('set').hidden = false; $('title').textContent = '새 비밀번호 정하기'; };
+sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') showSet(); });
+if (/type=recovery/.test(location.hash)) showSet();
+
+$('ask').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('email').value.trim(); const msg = $('ask-msg');
+  if (!/^\S+@\S+\.\S+$/.test(email)) { msg.className = 'error'; msg.textContent = '이메일 주소를 확인해 주세요.'; return; }
+  e.submitter.disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: pageUrl('reset.html') });
+  e.submitter.disabled = false;
+  if (error) { msg.className = 'error'; msg.textContent = authErrorText(error); return; }
+  msg.className = ''; msg.style.color = 'var(--green)';
+  msg.textContent = '가입된 이메일이라면 재설정 링크가 도착할 거예요. 메일함을 확인해 주세요.';
+});
+
+$('set').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('set-err');
+  if (!validPassword($('pw').value)) { err.textContent = '비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.'; return; }
+  if ($('pw').value !== $('pw2').value) { err.textContent = '비밀번호 확인이 일치하지 않아요.'; return; }
+  e.submitter.disabled = true;
+  const { error } = await sb.auth.updateUser({ password: $('pw').value });
+  e.submitter.disabled = false;
+  if (error) { err.textContent = authErrorText(error); return; }
+  await sb.auth.signOut();
+  location.replace('login.html?reset=1');
+});
+</script>
+</body>
+</html>

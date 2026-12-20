@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이페이지 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+<style>
+.my { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.my-nav { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
+.my-nav a { padding: 10px 14px; border-radius: var(--r); color: var(--body); font-weight: 600; }
+.my-nav a[aria-current="page"] { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.my-body { flex: 999 1 560px; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.stat b { display: block; font-size: 22px; color: var(--ink); }
+.order { margin-bottom: 12px; }
+.status { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 9999px; background: var(--soft); color: var(--ink); }
+.status.paid, .status.preparing { background: var(--blue-soft); color: var(--link-blue); }
+.status.shipped { background: #fef3c7; color: #7a4d00; }
+.status.delivered { background: var(--green-soft); color: #1d6b4c; }
+.status.cancelled, .status.refunded, .status.failed { background: #f7d6d3; color: #a1302a; }
+.switch { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.switch input { width: 20px; height: 20px; accent-color: #23251d; }
+@media (max-width: 760px) { .my-nav { flex-direction: row; overflow-x: auto; flex-basis: 100%; } .my-nav a { white-space: nowrap; } .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .stat { padding: 12px; } .stat b { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap section">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:24px 0 20px">
+    <div><p class="eyebrow">My page</p><h1 style="font-size:28px;letter-spacing:-.6px" id="hello">마이페이지</h1></div>
+    <button type="button" class="btn" id="logout">로그아웃</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="my">
+    <nav class="my-nav" aria-label="마이페이지 메뉴" id="my-nav">
+      <a href="#orders">주문 내역</a><a href="#wish">찜한 상품</a><a href="#coupons">쿠폰함</a><a href="#points">적립금</a><a href="#addresses">배송지 관리</a><a href="#profile">내 정보</a>
+    </nav>
+    <section class="my-body" id="body" aria-live="polite"></section>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { sb, renderChrome, requireLogin, esc, won, toast, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, formatPhone, validPassword, authErrorText } from './assets/js/lib.js';
+const session = await requireLogin();
+renderChrome();
+const uid = session.user.id;
+const body = document.getElementById('body');
+const STATUS = { pending: '결제 대기', paid: '결제 완료', preparing: '배송 준비중', shipped: '배송중', delivered: '배송 완료', cancel_requested: '취소 요청', cancelled: '주문 취소', return_requested: '반품 요청', returned: '반품 완료', refunded: '환불 완료', failed: '결제 실패' };
+const date = (d) => new Date(d).toLocaleDateString('ko-KR');
+
+let profile;
+async function loadProfile() {
+  const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  profile = data || {};
+  document.getElementById('hello').textContent = `${profile.name || '회원'}님, 반가워요`;
+  const { count } = await sb.from('user_coupons').select('id', { count: 'exact', head: true }).is('used_at', null);
+  const { count: orderCount } = await sb.from('orders').select('id', { count: 'exact', head: true }).neq('status', 'pending');
+  document.getElementById('stats').innerHTML = `
+    <a class="stat" href="#points" style="color:inherit"><span class="help">적립금</span><b>${won(profile.points)}</b></a>
+    <a class="stat" href="#coupons" style="color:inherit"><span class="help">쿠폰</span><b>${count || 0}장</b></a>
+    <a class="stat" href="#orders" style="color:inherit"><span class="help">주문</span><b>${orderCount || 0}건</b></a>`;
+}
+
+const views = {
+  async orders() {
+    const { data } = await sb.from('orders').select('id,order_no,status,total_amount,created_at,courier,tracking_no,order_items(product_id,product_name,option_text,quantity,line_total)')
+      .neq('status', 'pending').order('created_at', { ascending: false }).limit(50);
+    if (!data?.length) return emptyState('아직 주문 내역이 없어요.');
+    return data.map((o) => `<article class="box order">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <span><strong style="color:var(--ink)">${date(o.created_at)}</strong> <span class="help">주문번호 ${esc(o.order_no)}</span></span>
+        <span class="status ${o.status}">${STATUS[o.status] || o.status}</span>
+      </div>
+      ${o.order_items.map((i) => `<p style="margin:0 0 4px;font-size:14px"><a href="product.html?id=${i.product_id}" style="color:var(--ink)">${esc(i.product_name)}</a> <span class="help">${esc(i.option_text || '')} · ${i.quantity}개</span></p>`).join('')}
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line-soft);margin-top:10px;padding-top:10px">
+        <span class="help">${o.tracking_no ? `${esc(o.courier || '택배')} ${esc(o.tracking_no)}` : ''}</span>
+        <strong style="color:var(--ink)">${won(o.total_amount)}</strong>
+      </div>
+    </article>`).join('');
+  },
+  async wish() {
+    const { data } = await sb.from('wishlists').select(`products(${PRODUCT_FIELDS})`).order('created_at', { ascending: false });
+    const list = (data || []).map((w) => w.products).filter(Boolean);
+    return list.length ? `<div class="grid4" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${list.map((p) => productCard(p)).join('')}</div>` : emptyState('찜한 상품이 없어요. 마음에 드는 옷에 하트를 눌러 보세요.');
+  },
+  async coupons() {
+    const { data } = await sb.from('user_coupons').select('id,used_at,coupons(name,discount_type,discount_value,min_order_amount,max_discount_amount,ends_at)').order('issued_at', { ascending: false });
+    if (!data?.length) return emptyState('보유한 쿠폰이 없어요.');
+    return data.map((u) => { const c = u.coupons || {}; const expired = c.ends_at && new Date(c.ends_at) < new Date(); const off = u.used_at || expired;
+      return `<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;${off ? 'opacity:.55' : ''}">
+        <div><strong style="font-size:20px;color:var(--ink)">${c.discount_type === 'percent' ? `${c.discount_value}%` : won(c.discount_value)}</strong>
+        <p style="margin:2px 0 0;color:var(--ink);font-weight:600">${esc(c.name)}</p>
+        <p class="help" style="margin:4px 0 0">${c.min_order_amount ? `${won(c.min_order_amount)} 이상 구매 시` : '금액 제한 없음'}${c.max_discount_amount ? ` · 최대 ${won(c.max_discount_amount)}` : ''}${c.ends_at ? ` · ${date(c.ends_at)}까지` : ''}</p></div>
+        <span class="status ${off ? 'cancelled' : 'paid'}" style="align-self:flex-start">${u.used_at ? '사용 완료' : expired ? '기간 만료' : '사용 가능'}</span></div>`; }).join('');
+  },
+  async points() {
+    const { data } = await sb.from('point_ledger').select('amount,reason,created_at').order('created_at', { ascending: false }).limit(100);
+    return `<div class="box" style="margin-bottom:12px"><span class="help">사용 가능한 적립금</span><p style="margin:4px 0 0;font-size:24px;font-weight:700;color:var(--ink)">${won(profile.points)}</p></div>
+      ${data?.length ? `<table class="t"><thead><tr><th scope="col" style="width:25%">날짜</th><th scope="col" style="width:50%">내용</th><th scope="col" style="width:25%;text-align:right">금액</th></tr></thead><tbody>
+      ${data.map((r) => `<tr><td>${date(r.created_at)}</td><td>${esc(r.reason)}</td><td style="text-align:right;font-weight:700;color:${r.amount > 0 ? 'var(--green)' : 'var(--red)'}">${r.amount > 0 ? '+' : ''}${won(r.amount)}</td></tr>`).join('')}</tbody></table>` : emptyState('아직 적립금 내역이 없어요. 구매하고 리뷰를 쓰면 쌓여요.')}`;
+  },
+  async addresses() {
+    const { data } = await sb.from('addresses').select('*').order('is_default', { ascending: false }).order('created_at');
+    return `${(data || []).map((a) => `<div class="box" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><strong style="color:var(--ink)">${esc(a.label || a.receiver_name)} ${a.is_default ? '<span class="status paid">기본</span>' : ''}</strong>
+        <span style="display:flex;gap:6px">${a.is_default ? '' : `<button type="button" class="btn" style="height:34px;padding:0 12px;font-size:13px" data-default="${a.id}">기본으로</button>`}<button type="button" class="btn" style="height:34px;padding:0 12px;font-size:13px" data-del-addr="${a.id}">삭제</button></span></div>
+        <p style="margin:6px 0 0;font-size:14px">${esc(a.receiver_name)} · ${esc(a.receiver_phone)}<br>(${esc(a.zipcode)}) ${esc(a.address1)} ${esc(a.address2 || '')}</p></div>`).join('') || emptyState('저장된 배송지가 없어요.')}
+      <form class="box" id="addr-form" style="margin-top:16px" novalidate>
+        <h2 style="font-size:16px;margin-bottom:12px">새 배송지 추가</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div class="field" style="flex:1 1 160px"><label for="a-label">배송지 이름</label><input class="input" id="a-label" placeholder="예: 집"></div>
+          <div class="field" style="flex:1 1 160px"><label for="a-name">받는 분</label><input class="input" id="a-name" autocomplete="name"></div>
+          <div class="field" style="flex:1 1 160px"><label for="a-phone">연락처</label><input class="input" id="a-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000"></div>
+        </div>
+        <div class="field"><label for="a-zip">주소</label><div style="display:flex;gap:8px"><input class="input" id="a-zip" readonly placeholder="우편번호" style="max-width:140px"><button type="button" class="btn" id="find-zip">주소 찾기</button></div></div>
+        <div class="field"><label class="sr-only" for="a-addr1">기본 주소</label><input class="input" id="a-addr1" readonly placeholder="주소 찾기를 눌러 주세요"></div>
+        <div class="field"><label class="sr-only" for="a-addr2">상세 주소</label><input class="input" id="a-addr2" placeholder="상세 주소 (동·호수)"></div>
+        <p id="a-err" class="error" role="alert" style="margin:0 0 10px"></p>
+        <button class="btn btn-primary" type="submit">저장</button>
+      </form>`;
+  },
+  async profile() {
+    const p = profile;
+    return `<form class="box" id="profile-form" novalidate>
+      <h2 style="font-size:16px;margin-bottom:12px">기본 정보</h2>
+      <div class="field"><label>이메일</label><input class="input" value="${esc(session.user.email)}" disabled></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="field" style="flex:1 1 200px"><label for="p-name">이름</label><input class="input" id="p-name" value="${esc(p.name || '')}"></div>
+        <div class="field" style="flex:1 1 200px"><label for="p-phone">휴대폰</label><input class="input" id="p-phone" type="tel" value="${esc(p.phone || '')}"></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="field" style="flex:1 1 200px"><label for="p-pet">우리 아이 이름</label><input class="input" id="p-pet" value="${esc(p.pet_name || '')}"></div>
+        <div class="field" style="flex:1 1 200px"><label for="p-breed">견종·체중</label><input class="input" id="p-breed" value="${esc(p.pet_breed || '')}"></div>
+      </div>
+      <label class="switch" style="margin:4px 0 16px"><input type="checkbox" id="p-mkt" ${p.marketing_agreed ? 'checked' : ''}>할인·이벤트 소식 받기 (이메일·문자)</label>
+      <button class="btn btn-primary" type="submit">저장</button>
+    </form>
+    <form class="box" id="pw-form" style="margin-top:12px" novalidate>
+      <h2 style="font-size:16px;margin-bottom:12px">비밀번호 변경</h2>
+      <div class="field"><label for="n-pw">새 비밀번호</label><input class="input" id="n-pw" type="password" autocomplete="new-password"><span class="help">8자 이상, 영문과 숫자를 섞어 주세요.</span></div>
+      <div class="field"><label for="n-pw2">새 비밀번호 확인</label><input class="input" id="n-pw2" type="password" autocomplete="new-password"></div>
+      <p id="pw-err" class="error" role="alert" style="margin:0 0 10px"></p>
+      <button class="btn" type="submit">비밀번호 바꾸기</button>
+    </form>
+    <p class="help" style="margin:16px 0 0">회원 탈퇴를 원하시면 고객센터로 알려 주세요. (탈퇴 버튼은 곧 추가돼요)</p>`;
+  },
+};
+
+async function route() {
+  const key = (location.hash.slice(1) || 'orders');
+  const view = views[key] ? key : 'orders';
+  document.querySelectorAll('#my-nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${view}`));
+  document.querySelectorAll('#my-nav a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
+  body.innerHTML = '<p class="help">불러오는 중…</p>';
+  body.innerHTML = await views[view]();
+  if (view === 'wish') bindWishButtons(body);
+}
+window.addEventListener('hashchange', route);
+
+// 우편번호 찾기 (카카오 우편번호 서비스)
+function loadPostcode() {
+  return new Promise((res, rej) => {
+    if (window.daum?.Postcode) return res();
+    const s = document.createElement('script');
+    s.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+    s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+}
+
+body.addEventListener('input', (e) => { if (e.target.id === 'a-phone' || e.target.id === 'p-phone') e.target.value = formatPhone(e.target.value); });
+body.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'find-zip') {
+    try { await loadPostcode(); } catch { toast('주소 검색을 불러오지 못했어요'); return; }
+    new window.daum.Postcode({ oncomplete: (d) => {
+      document.getElementById('a-zip').value = d.zonecode;
+      document.getElementById('a-addr1').value = d.roadAddress || d.jibunAddress;
+      document.getElementById('a-addr2').focus();
+    } }).open();
+  }
+  if (b.dataset.delAddr) { await sb.from('addresses').delete().eq('id', b.dataset.delAddr); toast('배송지를 삭제했어요'); route(); }
+  if (b.dataset.default) {
+    await sb.from('addresses').update({ is_default: false }).eq('user_id', uid);
+    await sb.from('addresses').update({ is_default: true }).eq('id', b.dataset.default);
+    route();
+  }
+});
+
+body.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = (id) => document.getElementById(id).value.trim();
+  if (e.target.id === 'addr-form') {
+    const err = document.getElementById('a-err');
+    if (!v('a-name') || !/^01\d-\d{3,4}-\d{4}$/.test(v('a-phone')) || !v('a-zip')) { err.textContent = '받는 분, 연락처, 주소를 확인해 주세요.'; return; }
+    const { count } = await sb.from('addresses').select('id', { count: 'exact', head: true });
+    const { error } = await sb.from('addresses').insert({ user_id: uid, label: v('a-label') || null, receiver_name: v('a-name'), receiver_phone: v('a-phone'), zipcode: v('a-zip'), address1: v('a-addr1'), address2: v('a-addr2') || null, is_default: !count });
+    if (error) { err.textContent = '저장하지 못했어요. 다시 시도해 주세요.'; return; }
+    toast('배송지를 저장했어요'); route();
+  }
+  if (e.target.id === 'profile-form') {
+    if (v('p-phone') && !/^01\d-\d{3,4}-\d{4}$/.test(v('p-phone'))) { toast('휴대폰 번호를 확인해 주세요'); return; }
+    const { error } = await sb.from('profiles').update({ name: v('p-name'), phone: v('p-phone'), pet_name: v('p-pet') || null, pet_breed: v('p-breed') || null, marketing_agreed: document.getElementById('p-mkt').checked }).eq('id', uid);
+    toast(error ? '저장하지 못했어요' : '저장했어요'); if (!error) loadProfile();
+  }
+  if (e.target.id === 'pw-form') {
+    const err = document.getElementById('pw-err');
+    if (!validPassword(v('n-pw'))) { err.textContent = '비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.'; return; }
+    if (v('n-pw') !== v('n-pw2')) { err.textContent = '비밀번호 확인이 일치하지 않아요.'; return; }
+    const { error } = await sb.auth.updateUser({ password: v('n-pw') });
+    if (error) { err.textContent = authErrorText(error); return; }
+    err.textContent = ''; e.target.reset(); toast('비밀번호를 바꿨어요');
+  }
+});
+
+document.getElementById('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('index.html'); });
+await loadProfile();
+route();
+</script>
+</body>
+</html>

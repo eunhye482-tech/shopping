@@ -85,7 +85,7 @@ export async function renderChrome({ active } = {}) {
             <input id="q" name="q" type="search" placeholder="니트, 패딩…" value="${esc(qs('q') || '')}">
           </form>
           ${session ? '<a class="tool-link" href="mypage.html">마이페이지</a>' : '<a class="tool-link" href="login.html">로그인</a>'}
-          <a class="cart-link" href="cart.html">${icons.bag}장바구니 <span data-cart-count>${cart.count()}</span></a>
+          <a class="cart-link" href="cart.html">${icons.bag}<span class="cart-text">장바구니</span> <span data-cart-count>${cart.count()}</span></a>
         </div>
       </div></header>`;
   }
@@ -155,4 +155,39 @@ export async function bindWishButtons(root = document) {
     b.setAttribute('aria-pressed', on ? 'false' : 'true');
     toast(on ? '찜을 해제했어요' : '찜했어요');
   });
+}
+
+// ───────── 회원 ─────────
+export const pageUrl = (path) => new URL(path, location.href).href;
+
+export async function requireLogin() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    location.replace(`login.html?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
+    throw new Error('login required');
+  }
+  return session;
+}
+
+// 로그인 후 돌아갈 곳: 같은 사이트 안의 페이지 이름만 허용
+export function safeNext(fallback = 'index.html') {
+  const n = qs('next') || '';
+  return /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?$/i.test(n) ? n : fallback;
+}
+
+export function authErrorText(err) {
+  const m = (err?.message || '').toLowerCase();
+  if (m.includes('invalid login')) return '이메일 또는 비밀번호가 맞지 않아요.';
+  if (m.includes('email not confirmed')) return '메일함에서 가입 확인 메일의 링크를 먼저 눌러 주세요.';
+  if (m.includes('already registered') || m.includes('already been registered')) return '이미 가입된 이메일이에요. 로그인해 주세요.';
+  if (m.includes('password should be') || m.includes('weak')) return '비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.';
+  if (m.includes('rate limit') || m.includes('security purposes')) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+  if (m.includes('same password') || m.includes('different from the old')) return '이전과 다른 비밀번호를 입력해 주세요.';
+  return '처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+
+export function validPassword(pw) { return pw.length >= 8 && /[a-z]/i.test(pw) && /\d/.test(pw); }
+export function formatPhone(v) {
+  const d = v.replace(/\D/g, '').slice(0, 11);
+  return d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
 }

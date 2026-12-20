@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap section" style="max-width:440px">
+  <div style="text-align:center;margin:32px 0 20px">
+    <img src="assets/img/hero-dog.svg" alt="" style="width:96px;margin:0 auto 8px">
+    <h1 style="font-size:26px;letter-spacing:-.6px">로그인</h1>
+  </div>
+  <div id="notice"></div>
+  <form id="form" class="box" novalidate>
+    <div class="field"><label for="email">이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="pw">비밀번호</label><input class="input" id="pw" type="password" autocomplete="current-password" required></div>
+    <p id="err" class="error" role="alert" style="margin:0 0 10px;min-height:20px"></p>
+    <button class="btn btn-primary btn-block" type="submit">로그인</button>
+    <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:14px">
+      <a href="reset.html">비밀번호 찾기</a>
+      <a href="signup.html" id="signup-link">회원가입</a>
+    </div>
+  </form>
+  <div class="box" style="margin-top:12px;text-align:center;font-size:14px">
+    회원가입 없이 주문하셨나요? <a href="order-lookup.html">비회원 주문 조회</a>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { sb, renderChrome, authErrorText, safeNext, qs } from './assets/js/lib.js';
+renderChrome();
+const next = safeNext('mypage.html');
+document.getElementById('signup-link').href = `signup.html?next=${encodeURIComponent(next)}`;
+
+const { data: { session } } = await sb.auth.getSession();
+if (session) location.replace(next);
+
+const notice = document.getElementById('notice');
+if (qs('confirmed')) notice.innerHTML = '<div class="tip green" style="margin-bottom:12px">가입 확인이 끝났어요. 로그인해 주세요!</div>';
+if (qs('reset')) notice.innerHTML = '<div class="tip green" style="margin-bottom:12px">비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.</div>';
+
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('err');
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('pw').value;
+  if (!email || !password) { err.textContent = '이메일과 비밀번호를 입력해 주세요.'; return; }
+  const btn = e.submitter; btn.disabled = true; err.textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+  if (error) { err.textContent = authErrorText(error); return; }
+  location.replace(next);
+});
+</script>
+</body>
+</html>

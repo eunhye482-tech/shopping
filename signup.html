@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회원가입 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+<style>
+.agree { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; }
+.agree input { width: 20px; height: 20px; accent-color: #23251d; flex: none; }
+.agree a { margin-left: auto; font-size: 13px; }
+.req { color: var(--red); font-weight: 700; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; }
+</style>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap section" style="max-width:520px">
+  <div style="text-align:center;margin:32px 0 20px">
+    <img src="assets/img/hero-dog.svg" alt="" style="width:96px;margin:0 auto 8px">
+    <h1 style="font-size:26px;letter-spacing:-.6px">회원가입</h1>
+    <p class="help" style="margin:6px 0 0">가입하면 적립금과 회원 쿠폰을 받을 수 있어요.</p>
+  </div>
+
+  <form id="form" novalidate>
+    <div class="box" style="margin-bottom:12px">
+      <h2 style="font-size:16px;margin-bottom:14px">계정 정보</h2>
+      <div class="field"><label for="email">이메일 <span class="req" aria-hidden="true">*</span></label><input class="input" id="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="pw">비밀번호 <span class="req" aria-hidden="true">*</span></label><input class="input" id="pw" type="password" autocomplete="new-password" required aria-describedby="pw-help"><span class="help" id="pw-help">8자 이상, 영문과 숫자를 섞어 주세요.</span></div>
+      <div class="field"><label for="pw2">비밀번호 확인 <span class="req" aria-hidden="true">*</span></label><input class="input" id="pw2" type="password" autocomplete="new-password" required></div>
+      <div class="field"><label for="name">이름 <span class="req" aria-hidden="true">*</span></label><input class="input" id="name" autocomplete="name" required></div>
+      <div class="field" style="margin-bottom:0"><label for="phone">휴대폰 번호 <span class="req" aria-hidden="true">*</span></label><input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" required></div>
+    </div>
+
+    <div class="box" style="margin-bottom:12px">
+      <h2 style="font-size:16px;margin-bottom:4px">우리 아이 정보 <span class="help" style="font-weight:400">(선택)</span></h2>
+      <p class="help" style="margin:0 0 14px">사이즈 추천과 생일 쿠폰에 활용할 예정이에요.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="field" style="flex:1 1 180px"><label for="pet_name">이름</label><input class="input" id="pet_name" placeholder="예: 루시"></div>
+        <div class="field" style="flex:1 1 180px"><label for="pet_breed">견종·체중</label><input class="input" id="pet_breed" placeholder="예: 말티즈 3kg"></div>
+      </div>
+    </div>
+
+    <fieldset class="box" style="margin-bottom:12px">
+      <legend class="sr-only">약관 동의</legend>
+      <label class="agree" style="font-weight:700;color:var(--ink);font-size:15px;border-bottom:1px solid var(--line-soft);padding-bottom:12px;margin-bottom:6px"><input type="checkbox" id="all">전체 동의</label>
+      <label class="agree"><input type="checkbox" data-agree="age" required><span><span class="req">[필수]</span> 만 14세 이상이에요</span></label>
+      <label class="agree"><input type="checkbox" data-agree="terms" required><span><span class="req">[필수]</span> 이용약관 동의</span><a href="policy.html#terms" target="_blank" rel="noopener">보기</a></label>
+      <label class="agree"><input type="checkbox" data-agree="privacy" required><span><span class="req">[필수]</span> 개인정보 수집·이용 동의</span><a href="policy.html#privacy" target="_blank" rel="noopener">보기</a></label>
+      <label class="agree"><input type="checkbox" data-agree="marketing"><span>[선택] 할인·이벤트 소식 받기 (이메일·문자)</span></label>
+    </fieldset>
+
+    <p id="err" class="error" role="alert" style="margin:0 0 10px;min-height:20px"></p>
+    <button class="btn btn-primary btn-block" type="submit">가입하기</button>
+    <p style="text-align:center;font-size:14px;margin:16px 0 0">이미 회원이신가요? <a href="login.html">로그인</a></p>
+  </form>
+
+  <div id="done" class="box" hidden style="text-align:center;padding:36px 24px">
+    <h2 style="font-size:20px;margin-bottom:8px">메일함을 확인해 주세요</h2>
+    <p style="margin:0 0 16px;line-height:1.7"><strong id="done-email" style="color:var(--ink)"></strong>로 가입 확인 메일을 보냈어요.<br>메일의 링크를 누르면 가입이 끝나요.</p>
+    <p class="help" style="margin:0">메일이 안 보이면 스팸함도 확인해 주세요.</p>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script type="module">
+import { sb, renderChrome, authErrorText, validPassword, formatPhone, pageUrl, safeNext } from './assets/js/lib.js';
+renderChrome();
+const $ = (id) => document.getElementById(id);
+const boxes = [...document.querySelectorAll('[data-agree]')];
+$('all').addEventListener('change', (e) => boxes.forEach((b) => { b.checked = e.target.checked; }));
+boxes.forEach((b) => b.addEventListener('change', () => { $('all').checked = boxes.every((x) => x.checked); }));
+$('phone').addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('err'); err.textContent = '';
+  const v = (id) => $(id).value.trim();
+  const agreed = Object.fromEntries(boxes.map((b) => [b.dataset.agree, b.checked]));
+  const fail = (msg, id) => { err.textContent = msg; if (id) $(id).focus(); };
+  if (!/^\S+@\S+\.\S+$/.test(v('email'))) return fail('이메일 주소를 확인해 주세요.', 'email');
+  if (!validPassword($('pw').value)) return fail('비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.', 'pw');
+  if ($('pw').value !== $('pw2').value) return fail('비밀번호 확인이 일치하지 않아요.', 'pw2');
+  if (!v('name')) return fail('이름을 입력해 주세요.', 'name');
+  if (!/^01\d-\d{3,4}-\d{4}$/.test(v('phone'))) return fail('휴대폰 번호를 확인해 주세요.', 'phone');
+  if (!agreed.age || !agreed.terms || !agreed.privacy) return fail('필수 항목에 동의해 주세요.');
+
+  const btn = e.submitter; btn.disabled = true;
+  const { data, error } = await sb.auth.signUp({
+    email: v('email'),
+    password: $('pw').value,
+    options: {
+      emailRedirectTo: pageUrl('login.html?confirmed=1'),
+      data: {
+        name: v('name'), phone: v('phone'), pet_name: v('pet_name'), pet_breed: v('pet_breed'),
+        terms_agreed: true, privacy_agreed: true, marketing_agreed: agreed.marketing,
+      },
+    },
+  });
+  btn.disabled = false;
+  if (error) return fail(authErrorText(error));
+  // 이미 가입된 이메일이면 identities 가 비어서 돌아온다
+  if (data.user && data.user.identities && data.user.identities.length === 0) return fail('이미 가입된 이메일이에요. 로그인해 주세요.');
+  if (data.session) { location.replace(safeNext('mypage.html')); return; }
+  $('form').hidden = true; $('done').hidden = false; $('done-email').textContent = v('email');
+});
+</script>
+</body>
+</html>
