@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 205" width="600" height="410">
+<g stroke="#23251d" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="150" cy="190" rx="110" ry="9" fill="#e5e7e0" stroke="none"/>
+<path d="M232 108 c18 -4 30 -20 30 -38 c0 -8 -10 -10 -12 -2 c-2 12 -10 22 -22 26" fill="#e9c79d" stroke-width="3.5"/>
+<path d="M266 60 q6 -2 10 -8 M270 76 q8 0 12 -4" fill="none" stroke-width="2.5"/>
+<path d="M96 146 l-4 32 c0 8 18 8 20 0 l4 -30" fill="#f6e6cc" stroke-width="3.5"/>
+<path d="M208 146 l2 32 c0 8 18 8 20 0 l-2 -34" fill="#f6e6cc" stroke-width="3.5"/>
+<path d="M90 100 c0 -20 20 -30 60 -30 c50 0 88 8 88 40 c0 30 -30 46 -82 46 c-46 0 -66 -20 -66 -56z" fill="#f7a501" stroke-width="3.5"/>
+<path d="M120 96 c-6 8 6 14 0 22 c-6 8 6 14 0 22 M160 96 c-6 8 6 14 0 22 c-6 8 6 14 0 22 M196 98 c-6 8 6 14 0 22 c-6 8 6 14 0 22" fill="none" stroke="#fff" stroke-width="3.5"/>
+<path d="M118 148 l-2 34 c0 8 18 8 20 0 l2 -32" fill="#f6e6cc" stroke-width="3.5"/>
+<path d="M184 150 l0 32 c0 8 18 8 20 0 l0 -34" fill="#f6e6cc" stroke-width="3.5"/>
+<path d="M70 44 c-30 0 -48 22 -48 46 c0 26 20 42 48 42 c28 0 46 -16 46 -42 c0 -24 -18 -46 -46 -46z" fill="#f6e6cc" stroke-width="3.5"/>
+<path d="M84 50 c18 4 26 30 20 52 c-4 12 -18 12 -20 0 c-2 -14 -4 -34 -10 -48" fill="#c98f5a" stroke-width="3.5"/>
+<path d="M40 92 c-14 2 -24 12 -22 24 c2 12 18 16 34 12 c10 -4 14 -14 10 -24" fill="#fffaf0" stroke="none"/>
+<ellipse cx="56" cy="82" rx="7" ry="8.5" fill="#23251d" stroke="none"/>
+<circle cx="58.5" cy="78.5" r="2.8" fill="#fff" stroke="none"/>
+<path d="M46 66 q8 -5 16 0" fill="none" stroke-width="2.5"/>
+<ellipse cx="44" cy="100" rx="9" ry="6" fill="#f4a99b" opacity=".75" stroke="none"/>
+<path d="M18 96 c0 -6 14 -8 16 0 c0 6 -6 9 -9 9 c-4 0 -7 -3 -7 -9z" fill="#23251d" stroke-width="2"/>
+<path d="M30 110 c4 6 12 6 16 0" fill="none" stroke-width="3"/>
+<path d="M88 118 c10 8 22 12 34 10 l2 14 c-14 2 -28 -2 -40 -12z" fill="#2c8c66" stroke-width="3"/>
+<path d="M90 62 c40 -14 120 -16 154 4" fill="none" stroke="#f7a501" stroke-width="10"/>
+<path d="M90 62 c40 -14 120 -16 154 4" fill="none" stroke-width="2"/>
+<path d="M106 54 l2 8 M124 50 l1 8 M142 48 l1 8 M160 47 v8 M178 47 v8 M196 48 l-1 8 M214 51 l-1 8 M232 56 l-2 8" stroke-width="2"/>
+<path d="M246 66 l-8 -6 l2 12z" fill="#23251d" stroke-width="2"/>
+<path d="M98 30 l0 12 M92 36 l12 0 M220 22 l0 12 M214 28 l12 0" stroke-width="2.5"/>
+</g>
+</svg>

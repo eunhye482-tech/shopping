@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>루시 LUCY · 반려견 옷 쇼핑몰</title>
+<meta name="description" content="우리 아이 옷장, 루시에서 채워요. 반려견 니트, 패딩, 올인원, 레인코트.">
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Winter 2026 · 겨울 신상</p>
+      <h1>우리 아이 겨울 옷장,<br>루시에서 채워요</h1>
+      <p class="lead">목둘레·가슴둘레·등길이만 알면 사이즈 고민 끝. 산책길도 집에서도 편한 반려견 옷을 골랐어요.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-primary" href="products.html?c=new">신상 보러가기</a>
+        <a class="btn" href="size-guide.html">사이즈 가이드</a>
+      </div>
+    </div>
+    <div class="hero-art"><img src="assets/img/hero-dog.svg" alt="줄무늬 니트와 목도리를 한 강아지 그림"></div>
+  </section>
+
+  <section class="section" aria-labelledby="best-title">
+    <div class="section-head">
+      <div><p class="eyebrow">Best</p><h2 id="best-title">많이 찾는 옷</h2></div>
+      <div class="pills" id="best-tabs" role="group" aria-label="베스트 분류"></div>
+    </div>
+    <div class="grid4" id="best-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="box" style="display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:32px">
+      <div style="flex:1 1 460px;min-width:0">
+        <p class="eyebrow">Size guide</p>
+        <h2 style="font-size:24px;letter-spacing:-.6px;margin-bottom:8px">줄자 하나로 사이즈 고민 끝</h2>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.7">세 군데만 재고 상품마다 있는 사이즈표와 비교해 보세요. 두 사이즈 사이라면 한 치수 큰 쪽을 추천해요.</p>
+        <a class="btn" href="size-guide.html">재는 법 자세히 보기</a>
+      </div>
+      <img src="assets/img/size-dog.svg" alt="줄자로 등길이를 재는 강아지 그림" style="flex:0 1 280px;width:280px;max-width:100%;height:auto">
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0" aria-labelledby="new-title">
+    <div class="section-head"><div><p class="eyebrow">New</p><h2 id="new-title">새로 들어왔어요</h2></div><a href="products.html?c=new">전체 보기 →</a></div>
+    <div class="grid4" id="new-grid"></div>
+  </section>
+</main>
+<div id="site-footer"></div>
+
+<script type="module">
+import { sb, renderChrome, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, CATEGORIES } from './assets/js/lib.js';
+renderChrome();
+
+const tabs = [['all', '전체'], ...CATEGORIES.slice(0, 5)];
+const { data: cats } = await sb.from('categories').select('id,slug');
+const catId = Object.fromEntries((cats || []).map((c) => [c.slug, c.id]));
+let current = 'all';
+
+async function loadBest() {
+  let q = sb.from('products').select(PRODUCT_FIELDS).in('status', ['active', 'soldout'])
+    .order('is_best', { ascending: false }).order('sales_count', { ascending: false }).limit(8);
+  if (current !== 'all') q = q.eq('category_id', catId[current]);
+  const { data, error } = await q;
+  const grid = document.getElementById('best-grid');
+  if (error) { grid.innerHTML = emptyState('상품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+  grid.innerHTML = data.length ? data.map((p, i) => productCard(p, { rank: i + 1 })).join('') : emptyState('곧 예쁜 옷이 들어와요!');
+}
+function drawTabs() {
+  document.getElementById('best-tabs').innerHTML = tabs.map(([k, v]) =>
+    `<button type="button" class="pill" data-k="${k}" aria-pressed="${k === current}">${v.split('·')[0]}</button>`).join('');
+}
+document.getElementById('best-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  current = b.dataset.k; drawTabs(); loadBest();
+});
+drawTabs(); await loadBest();
+
+const { data: news } = await sb.from('products').select(PRODUCT_FIELDS).in('status', ['active', 'soldout'])
+  .order('created_at', { ascending: false }).limit(4);
+document.getElementById('new-grid').innerHTML = news?.length ? news.map((p) => productCard(p)).join('') : emptyState('곧 새 옷이 들어와요!');
+bindWishButtons(document.querySelector('main'));
+</script>
+</body>
+</html>

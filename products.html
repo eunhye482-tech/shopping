@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상품 목록 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap section">
+  <div class="section-head" style="margin-top:24px">
+    <div><p class="eyebrow" id="eyebrow">Shop</p><h1 id="title" style="font-size:28px;letter-spacing:-.6px">전체 상품</h1></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span id="count" class="help"></span>
+      <label class="sr-only" for="sort">정렬</label>
+      <select id="sort" class="input" style="width:auto;height:38px">
+        <option value="new">신상품순</option>
+        <option value="popular">인기순</option>
+        <option value="low">낮은 가격순</option>
+        <option value="high">높은 가격순</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid4" id="grid" aria-live="polite"></div>
+</main>
+<div id="site-footer"></div>
+
+<script type="module">
+import { sb, renderChrome, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, CATEGORIES, qs, salePrice } from './assets/js/lib.js';
+const c = qs('c') || ''; const q = (qs('q') || '').trim();
+renderChrome({ active: c });
+
+const names = Object.fromEntries(CATEGORIES);
+const title = c === 'best' ? 'BEST' : c === 'new' ? 'NEW' : names[c] || (q ? `'${q}' 검색 결과` : '전체 상품');
+document.getElementById('title').textContent = title;
+document.getElementById('eyebrow').textContent = q ? 'Search' : c === 'best' ? 'Best' : c === 'new' ? 'New arrivals' : 'Shop';
+document.title = `${title} · 루시`;
+const sortSel = document.getElementById('sort');
+sortSel.value = c === 'best' ? 'popular' : 'new';
+
+let catId = null;
+if (names[c]) {
+  const { data } = await sb.from('categories').select('id').eq('slug', c).maybeSingle();
+  catId = data?.id ?? -1;
+}
+
+async function load() {
+  let query = sb.from('products').select(PRODUCT_FIELDS).in('status', ['active', 'soldout']).limit(120);
+  if (catId) query = query.eq('category_id', catId);
+  if (c === 'new') query = query.eq('is_new', true);
+  if (c === 'best') query = query.eq('is_best', true);
+  if (q) query = query.ilike('name', `%${q.replace(/[%_,]/g, '')}%`);
+  query = sortSel.value === 'popular' ? query.order('sales_count', { ascending: false }) : query.order('created_at', { ascending: false });
+  const { data, error } = await query;
+  const grid = document.getElementById('grid');
+  if (error) { grid.innerHTML = emptyState('상품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+  let list = data;
+  if (sortSel.value === 'low') list = [...data].sort((a, b) => salePrice(a) - salePrice(b));
+  if (sortSel.value === 'high') list = [...data].sort((a, b) => salePrice(b) - salePrice(a));
+  document.getElementById('count').textContent = `${list.length}개`;
+  grid.innerHTML = list.length ? list.map((p) => productCard(p)).join('') : emptyState(q ? '검색 결과가 없어요. 다른 단어로 찾아보세요.' : '아직 상품이 없어요. 곧 들어와요!');
+}
+sortSel.addEventListener('change', load);
+await load();
+bindWishButtons(document.querySelector('main'));
+</script>
+</body>
+</html>

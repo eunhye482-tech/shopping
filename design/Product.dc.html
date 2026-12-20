@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>루시 상품 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#eeefe9}
+a{color:#1078a3;text-decoration:none}a:hover{color:#23251d}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #bfc1b7;border-radius:6px;background:#fff;font-size:14px}
+.t th,.t td{padding:12px 16px;text-align:left;border-bottom:1px solid #dcdfd2}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family:'IBM Plex Sans KR',system-ui,sans-serif;color:#4d4f46;background:#eeefe9;min-height:100vh">
+
+<header style="border-bottom:1px solid #bfc1b7">
+<div style="max-width:1280px;margin:0 auto;padding:0 24px;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:8px;color:#23251d">
+<svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><g stroke="#23251d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14 c-7 2 -9 13 -7 21 c1 4 6 4 7 0 c2 -4 2 -10 3 -16" fill="#c98f5a"/><path d="M36 14 c7 2 9 13 7 21 c-1 4 -6 4 -7 0 c-2 -4 -2 -10 -3 -16" fill="#c98f5a"/><path d="M24 7 c-12 0 -19 8 -19 18 c0 11 8 17 19 17 c11 0 19 -6 19 -17 c0 -10 -7 -18 -19 -18z" fill="#f6e6cc"/><ellipse cx="24" cy="35" rx="10" ry="6.5" fill="#fffaf0" stroke="none"/><ellipse cx="17" cy="24" rx="2.6" ry="3.1" fill="#23251d" stroke="none"/><ellipse cx="31" cy="24" rx="2.6" ry="3.1" fill="#23251d" stroke="none"/><circle cx="18" cy="22.8" r="1" fill="#fff" stroke="none"/><circle cx="32" cy="22.8" r="1" fill="#fff" stroke="none"/><path d="M21 30 c0 -2 6 -2 6 0 c0 2 -2 3 -3 3 c-1 0 -3 -1 -3 -3z" fill="#23251d" stroke-width="1.2"/><path d="M24 33 v1.5 c-1 2 -3.5 2 -4.5 0.5 M24 34.5 c1 2 3.5 2 4.5 0.5" fill="none" stroke-width="1.6"/></g></svg>
+<span style="font-size:22px;font-weight:700;letter-spacing:-0.5px">LUCY</span><span style="font-size:14px;font-weight:600;color:#6c6e63">루시</span>
+</a>
+<nav aria-label="카테고리" style="display:flex;flex-wrap:wrap;gap:4px;font-size:15px;font-weight:600;flex:1 1 480px">
+<a href="Main.dc.html" style="color:#23251d;padding:8px 10px">BEST</a>
+<a href="Main.dc.html" style="color:#23251d;padding:8px 10px">NEW</a>
+<a href="#" style="color:#4d4f46;padding:8px 10px">아우터·패딩</a>
+<a href="#" style="color:#23251d;padding:8px 10px;border-bottom:2px solid #23251d">니트·가디건</a>
+<a href="#" style="color:#4d4f46;padding:8px 10px">티셔츠·맨투맨</a>
+<a href="#" style="color:#4d4f46;padding:8px 10px">올인원·잠옷</a>
+<a href="#" style="color:#4d4f46;padding:8px 10px">레인코트</a>
+<a href="#" style="color:#4d4f46;padding:8px 10px">액세서리</a>
+</nav>
+<div style="display:flex;align-items:center;gap:8px">
+<a href="#" style="color:#23251d;font-size:14px;font-weight:700;padding:8px 10px">로그인</a>
+<a href="#" style="display:flex;align-items:center;gap:6px;height:40px;box-sizing:border-box;padding:8px 14px;border-radius:6px;background:#e5e7e0;color:#23251d;font-size:14px;font-weight:700">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#23251d" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>장바구니 {{cartCount}}</a>
+</div>
+</div>
+</header>
+
+<main style="max-width:1280px;margin:0 auto;padding:20px 24px 72px">
+<nav aria-label="현재 위치" style="font-size:13px;color:#6c6e63;margin-bottom:20px"><a href="Main.dc.html" style="color:#6c6e63">홈</a> › <a href="#" style="color:#6c6e63">니트·가디건</a> › <span style="color:#23251d">꽈배기 니트 조끼</span></nav>
+
+<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#e5e7e0;border:1px solid #bfc1b7;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6c6e63">대표 사진</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#e5e7e0;border:2px solid #23251d;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6c6e63">사진 1</div>
+<div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#e5e7e0;border:1px solid #bfc1b7;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6c6e63">사진 2</div>
+<div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#e5e7e0;border:1px solid #bfc1b7;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6c6e63">착용 사진</div>
+<div data-picture-slot style="width:100%;aspect-ratio:1 / 1;background:#e5e7e0;border:1px solid #bfc1b7;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6c6e63">디테일</div>
+</div>
+</div>
+
+<div style="flex:1 1 420px;min-width:0;background:#fff;border:1px solid #bfc1b7;border-radius:6px;padding:28px;box-sizing:border-box">
+<div style="display:flex;gap:6px;margin-bottom:10px"><span style="font-size:11px;font-weight:700;color:#1d4ed8;background:#dceaf6;border-radius:9999px;padding:2px 8px">NEW</span><span style="font-size:11px;font-weight:700;color:#23251d;border:1px solid #23251d;border-radius:9999px;padding:1px 8px">BEST 1</span></div>
+<h1 style="margin:0 0 6px;font-size:26px;line-height:1.4;font-weight:700;color:#23251d;letter-spacing:-0.6px">꽈배기 니트 조끼</h1>
+<p style="margin:0 0 18px;font-size:14px;color:#6c6e63">★ 0.0 · 리뷰 0개</p>
+<div style="border-top:1px solid #dcdfd2;border-bottom:1px solid #dcdfd2;padding:16px 0;margin-bottom:18px">
+<p style="margin:0 0 2px;font-size:14px;color:#6c6e63;text-decoration:line-through">00,000원</p>
+<p style="margin:0;font-size:26px;font-weight:700;color:#23251d"><span style="color:#cd4239;margin-right:8px">00%</span>00,000원</p>
+<dl style="margin:14px 0 0;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:14px">
+<dt style="color:#6c6e63">배송비</dt><dd style="margin:0">3,000원 (50,000원 이상 무료)</dd>
+<dt style="color:#6c6e63">적립금</dt><dd style="margin:0">결제 금액의 1%</dd>
+</dl>
+</div>
+
+<fieldset style="border:0;margin:0 0 16px;padding:0">
+<legend style="font-size:14px;font-weight:700;color:#23251d;margin-bottom:8px;padding:0">색상 · <span style="font-weight:500;color:#4d4f46">{{colorName}}</span></legend>
+<div style="display:flex;gap:10px">
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="3">
+<sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="{{c.name}}" aria-pressed="true" onClick="{{c.pick}}" style="width:44px;height:44px;border-radius:9999px;border:2px solid #23251d;padding:4px;background:#fff;cursor:pointer"><span style="display:block;width:100%;height:100%;border-radius:9999px;background:{{c.hex}};border:1px solid #bfc1b7;box-sizing:border-box"></span></button></sc-if>
+<sc-if value="{{c.off}}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{c.name}}" aria-pressed="false" onClick="{{c.pick}}" style="width:44px;height:44px;border-radius:9999px;border:1px solid #bfc1b7;padding:5px;background:#fff;cursor:pointer"><span style="display:block;width:100%;height:100%;border-radius:9999px;background:{{c.hex}};border:1px solid #bfc1b7;box-sizing:border-box"></span></button></sc-if>
+</sc-for>
+</div>
+</fieldset>
+
+<fieldset style="border:0;margin:0 0 16px;padding:0">
+<legend style="font-size:14px;font-weight:700;color:#23251d;margin-bottom:8px;padding:0;width:100%">사이즈 <a href="#sizechart" style="float:right;font-size:13px;font-weight:500">사이즈표 보기</a></legend>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{sizes}}" as="s" hint-placeholder-count="5">
+<sc-if value="{{s.on}}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{s.pick}}" style="min-width:56px;height:44px;padding:0 14px;border-radius:6px;border:1px solid #23251d;background:#23251d;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer">{{s.label}}</button></sc-if>
+<sc-if value="{{s.off}}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{s.pick}}" style="min-width:56px;height:44px;padding:0 14px;border-radius:6px;border:1px solid #bfc1b7;background:#fff;color:#23251d;font:inherit;font-size:14px;font-weight:600;cursor:pointer">{{s.label}}</button></sc-if>
+</sc-for>
+</div>
+</fieldset>
+
+<div style="display:flex;gap:10px;align-items:flex-start;background:#dceaf6;border-radius:6px;padding:12px 14px;margin-bottom:18px;font-size:14px;line-height:1.6;color:#23251d">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2c84e0" stroke-width="2" style="flex:none;margin-top:2px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+<span>가슴둘레를 기준으로 골라 주세요. 두 사이즈 사이라면 한 치수 큰 쪽을 추천해요.</span>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fcfcfa;border:1px solid #dcdfd2;border-radius:6px;padding:12px 14px;margin-bottom:18px">
+<span style="font-size:14px;color:#23251d;font-weight:600">{{colorName}} / {{sizeName}}</span>
+<div style="display:flex;align-items:center;border:1px solid #bfc1b7;border-radius:6px;background:#fff">
+<button type="button" aria-label="수량 줄이기" onClick="{{dec}}" style="width:40px;height:40px;border:0;background:transparent;font-size:18px;color:#23251d;cursor:pointer">−</button>
+<span aria-live="polite" style="min-width:32px;text-align:center;font-size:15px;font-weight:700;color:#23251d">{{qty}}</span>
+<button type="button" aria-label="수량 늘리기" onClick="{{inc}}" style="width:40px;height:40px;border:0;background:transparent;font-size:18px;color:#23251d;cursor:pointer">+</button>
+</div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px"><span style="font-size:14px;color:#6c6e63">총 상품 금액</span><span style="font-size:22px;font-weight:700;color:#23251d">00,000원</span></div>
+
+<div style="display:flex;gap:8px">
+<button type="button" aria-label="찜하기" style="flex:none;width:48px;height:48px;border-radius:6px;border:1px solid #bfc1b7;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#23251d" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+<button type="button" onClick="{{addCart}}" style="flex:1;height:48px;border-radius:6px;border:0;background:#e5e7e0;color:#23251d;font:inherit;font-size:15px;font-weight:700;cursor:pointer">장바구니</button>
+<button type="button" style="flex:1;height:48px;border-radius:6px;border:0;background:#f7a501;color:#23251d;font:inherit;font-size:15px;font-weight:700;cursor:pointer">바로 구매</button>
+</div>
+<sc-if value="{{added}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:12px 0 0;font-size:14px;color:#2c8c66;font-weight:600">장바구니에 담았어요.</p></sc-if>
+</div>
+</div>
+
+<div role="tablist" aria-label="상품 정보" style="display:flex;flex-wrap:wrap;gap:4px;margin:56px 0 24px;border-bottom:1px solid #bfc1b7;padding-bottom:8px">
+<a href="#detail" style="padding:8px 14px;border-radius:6px;background:#fff;color:#23251d;font-weight:600;border:1px solid #bfc1b7">상세정보</a>
+<a href="#sizechart" style="padding:8px 14px;border-radius:6px;color:#4d4f46;font-weight:600">사이즈표</a>
+<a href="#notice" style="padding:8px 14px;border-radius:6px;color:#4d4f46;font-weight:600">상품정보제공고시</a>
+<a href="#" style="padding:8px 14px;border-radius:6px;color:#4d4f46;font-weight:600">리뷰 0</a>
+<a href="#" style="padding:8px 14px;border-radius:6px;color:#4d4f46;font-weight:600">문의</a>
+<a href="#" style="padding:8px 14px;border-radius:6px;color:#4d4f46;font-weight:600">배송·교환</a>
+</div>
+
+<section id="detail" style="max-width:860px;margin:0 auto 48px">
+<div data-picture-slot style="width:100%;aspect-ratio:16 / 9;background:#e5e7e0;border:1px solid #bfc1b7;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6c6e63">상세 이미지</div>
+</section>
+
+<section id="sizechart" style="max-width:860px;margin:0 auto 40px">
+<h2 style="margin:0 0 6px;font-size:21px;font-weight:700;color:#23251d;letter-spacing:-0.5px">사이즈표</h2>
+<p style="margin:0 0 14px;font-size:14px;color:#6c6e63">단위 cm · 재는 방법에 따라 1~2cm 차이가 날 수 있어요.</p>
+<table class="t">
+<thead><tr><th scope="col" style="width:16%;background:#e5e7e0;color:#23251d">사이즈</th><th scope="col" style="width:21%;background:#e5e7e0;color:#23251d">목둘레</th><th scope="col" style="width:21%;background:#e5e7e0;color:#23251d">가슴둘레</th><th scope="col" style="width:21%;background:#e5e7e0;color:#23251d">등길이</th><th scope="col" style="width:21%;background:#e5e7e0;color:#23251d">권장 체중</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="color:#23251d">XS</th><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>
+<tr><th scope="row" style="color:#23251d">S</th><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>
+<tr><th scope="row" style="color:#23251d">M</th><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>
+<tr><th scope="row" style="color:#23251d">L</th><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>
+<tr><th scope="row" style="color:#23251d">XL</th><td>[ ]</td><td>[ ]</td><td>[ ]</td><td>[ ]</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="notice" style="max-width:860px;margin:0 auto">
+<h2 style="margin:0 0 14px;font-size:21px;font-weight:700;color:#23251d;letter-spacing:-0.5px">상품정보제공고시</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width:30%;background:#e5e7e0;color:#23251d">항목</th><th scope="col" style="width:70%;background:#e5e7e0;color:#23251d">내용</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="color:#23251d;font-weight:600">제품 소재</th><td>[소재·혼용률]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">색상</th><td>크림, 올리브, 차콜</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">치수</th><td>XS, S, M, L, XL (사이즈표 참고)</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">제조자(수입자)</th><td>[제조자]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">제조국</th><td>[제조국]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">세탁 방법 및 주의사항</th><td>[세탁 방법]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">제조연월</th><td>[0000년 00월]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">품질보증기준</th><td>[품질보증기준]</td></tr>
+<tr><th scope="row" style="color:#23251d;font-weight:600">A/S 책임자와 전화번호</th><td>[상호] / [전화번호]</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2580}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { color: '크림', size: 'S', qty: 1, cart: 0, added: false }; }
+  renderVals() {
+    const st = this.state;
+    const colorList = [['크림', '#f3ead8'], ['올리브', '#7a7d55'], ['차콜', '#3a3b36']];
+    const sizeList = ['XS', 'S', 'M', 'L', 'XL'];
+    return {
+      colors: colorList.map(([name, hex]) => ({ name, hex, on: st.color === name, off: st.color !== name, pick: () => this.setState({ color: name }) })),
+      sizes: sizeList.map((label) => ({ label, on: st.size === label, off: st.size !== label, pick: () => this.setState({ size: label }) })),
+      colorName: st.color,
+      sizeName: st.size,
+      qty: st.qty,
+      inc: () => this.setState({ qty: Math.min(st.qty + 1, 20) }),
+      dec: () => this.setState({ qty: Math.max(st.qty - 1, 1) }),
+      addCart: () => this.setState({ cart: st.cart + st.qty, added: true }),
+      added: st.added,
+      cartCount: st.cart
+    };
+  }
+}
+</script>
+</body>
+</html>

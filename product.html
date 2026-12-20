@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상품 상세 · 루시</title>
+<link rel="icon" href="assets/img/hero-dog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/lucy.css">
+<style>
+.pd { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+.gallery { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.main-img { aspect-ratio: 1/1; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--mute); }
+.main-img img { width: 100%; height: 100%; object-fit: cover; }
+.thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.thumbs button { aspect-ratio: 1/1; padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--soft); cursor: pointer; }
+.thumbs button[aria-current="true"] { border: 2px solid var(--ink); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.buy { flex: 1 1 420px; min-width: 0; position: sticky; top: 84px; }
+.opt { min-width: 56px; height: 44px; padding: 0 14px; border-radius: var(--r); border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.opt[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.opt:disabled { color: var(--ash); text-decoration: line-through; cursor: not-allowed; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+.stepper button { width: 40px; height: 40px; border: 0; background: transparent; font-size: 18px; cursor: pointer; }
+.stepper output { min-width: 32px; text-align: center; font-weight: 700; color: var(--ink); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 56px 0 24px; border-bottom: 1px solid var(--line); padding-bottom: 8px; position: sticky; top: 64px; background: var(--canvas); z-index: 5; }
+.tabs a { padding: 8px 14px; border-radius: var(--r); color: var(--body); font-weight: 600; }
+.doc { max-width: 860px; margin: 0 auto 48px; }
+.doc h2 { font-size: 21px; letter-spacing: -.5px; margin-bottom: 12px; scroll-margin-top: 130px; }
+.desc img { margin: 0 auto 12px; border-radius: var(--r); }
+.review { border-bottom: 1px solid var(--line-soft); padding: 16px 0; }
+@media (max-width: 960px) { .buy { position: static; } }
+</style>
+</head>
+<body>
+<div id="site-header"></div>
+<main class="wrap" style="padding-top:20px;padding-bottom:72px" id="page">
+  <p class="help">불러오는 중…</p>
+</main>
+<div id="site-footer"></div>
+
+<script type="module">
+import { sb, renderChrome, qs, esc, won, salePrice, discountRate, cart, toast, icons, getSettings, CATEGORIES } from './assets/js/lib.js';
+
+const id = qs('id');
+const page = document.getElementById('page');
+const notFound = () => { page.innerHTML = '<div class="empty"><img src="assets/img/hero-dog.svg" alt="">상품을 찾을 수 없어요. <a href="index.html">홈으로</a></div>'; };
+if (!id || !/^[0-9a-f-]{36}$/i.test(id)) { renderChrome(); notFound(); throw new Error('no id'); }
+
+const [{ data: p }, { data: variants }, { data: reviews }, s] = await Promise.all([
+  sb.from('products').select('*, categories(slug,name)').eq('id', id).maybeSingle(),
+  sb.from('product_variants').select('*').eq('product_id', id).eq('is_active', true).order('sort_order'),
+  sb.from('reviews').select('id,rating,content,image_urls,pet_info,created_at').eq('product_id', id).eq('is_hidden', false).order('created_at', { ascending: false }).limit(50),
+  getSettings(),
+]);
+renderChrome({ active: p?.categories?.slug });
+if (!p) { notFound(); throw new Error('not found'); }
+document.title = `${p.name} · 루시`;
+
+const vs = variants || [];
+const colors = [...new Set(vs.map((v) => v.color).filter(Boolean))];
+const sizes = [...new Set(vs.map((v) => v.size).filter(Boolean))];
+const state = { color: colors.length === 1 ? colors[0] : null, size: null, qty: 1 };
+const images = [p.thumbnail_url, ...(p.image_urls || [])].filter(Boolean);
+const rate = discountRate(p);
+const avg = reviews?.length ? (reviews.reduce((a, r) => a + r.rating, 0) / reviews.length).toFixed(1) : '0.0';
+const free = s.free_shipping_threshold;
+const soldOut = p.status === 'soldout' || vs.every((v) => v.stock <= 0);
+
+const findVariant = () => vs.find((v) => (colors.length ? v.color === state.color : true) && (sizes.length ? v.size === state.size : true));
+const stockOf = (color, size) => vs.filter((v) => (!color || v.color === color) && (!size || v.size === size)).reduce((n, v) => n + v.stock, 0);
+
+const notice = p.info_notice || {};
+const noticeRows = [['material', '제품 소재'], ['color', '색상'], ['size', '치수'], ['maker', '제조자(수입자)'], ['country', '제조국'], ['care', '세탁 방법 및 주의사항'], ['made', '제조연월'], ['warranty', '품질보증기준'], ['as', 'A/S 책임자와 전화번호']];
+const chart = Array.isArray(p.size_chart) ? p.size_chart : [];
+
+page.innerHTML = `
+  <nav aria-label="현재 위치" class="help" style="margin-bottom:20px"><a href="index.html" style="color:var(--mute)">홈</a> › ${p.categories ? `<a href="products.html?c=${p.categories.slug}" style="color:var(--mute)">${esc(p.categories.name)}</a> › ` : ''}<span style="color:var(--ink)">${esc(p.name)}</span></nav>
+  <div class="pd">
+    <div class="gallery">
+      <div class="main-img" id="main-img">${images[0] ? `<img src="${esc(images[0])}" alt="${esc(p.name)}">` : '상품 사진 준비 중'}</div>
+      ${images.length > 1 ? `<div class="thumbs">${images.map((src, i) => `<button type="button" data-img="${i}" aria-label="사진 ${i + 1}" aria-current="${i === 0}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}
+    </div>
+    <div class="buy box" style="padding:28px">
+      <div>${p.is_new ? '<span class="badge badge-new">NEW</span>' : ''}${p.is_best ? '<span class="badge badge-best">BEST</span>' : ''}${soldOut ? '<span class="badge badge-sold">품절</span>' : ''}</div>
+      <h1 style="font-size:26px;line-height:1.4;letter-spacing:-.6px;margin-bottom:6px">${esc(p.name)}</h1>
+      <p class="help" style="margin:0 0 18px"><a href="#reviews" style="color:var(--mute)">★ ${avg} · 리뷰 ${reviews?.length || 0}개</a></p>
+      ${p.summary ? `<p style="margin:0 0 16px;font-size:15px">${esc(p.summary)}</p>` : ''}
+      <div style="border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:16px 0;margin-bottom:18px">
+        ${rate ? `<p style="margin:0 0 2px;font-size:14px;color:var(--mute);text-decoration:line-through">${won(p.price)}</p>` : ''}
+        <p style="margin:0;font-size:26px;font-weight:700;color:var(--ink)">${rate ? `<span style="color:var(--red);margin-right:8px">${rate}%</span>` : ''}${won(salePrice(p))}</p>
+        <dl style="margin:14px 0 0;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:14px">
+          <dt style="color:var(--mute)">배송비</dt><dd style="margin:0">${p.shipping_fee ? won(p.shipping_fee) : '무료'}${p.shipping_fee && free ? ` (${won(free)} 이상 무료)` : ''}</dd>
+          <dt style="color:var(--mute)">적립금</dt><dd style="margin:0">결제 금액의 ${Number(s.point_rate ?? 1)}%</dd>
+        </dl>
+      </div>
+      <div id="options"></div>
+      <div class="tip" style="margin-bottom:18px">${icons.info}<span>가슴둘레를 기준으로 골라 주세요. 두 사이즈 사이라면 한 치수 큰 쪽을 추천해요.</span></div>
+      <div id="picked"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button type="button" class="icon-btn" id="wish" aria-label="찜하기" aria-pressed="false">${icons.heart}</button>
+        <button type="button" class="btn" id="add" style="flex:1">장바구니</button>
+        <button type="button" class="btn btn-primary" id="buy" style="flex:1">바로 구매</button>
+      </div>
+      <p id="opt-msg" role="status" class="error" style="margin:10px 0 0;min-height:20px"></p>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="상품 정보">
+    <a href="#detail">상세정보</a><a href="#sizechart">사이즈표</a><a href="#notice">상품정보제공고시</a><a href="#reviews">리뷰 ${reviews?.length || 0}</a><a href="#shipping">배송·교환</a>
+  </nav>
+
+  <section class="doc desc" id="detail">${p.description || '<p class="help">상세 설명을 준비하고 있어요.</p>'}</section>
+
+  <section class="doc"><h2 id="sizechart">사이즈표</h2>
+    ${chart.length ? `<p class="help" style="margin:-6px 0 12px">단위 cm · 재는 방법에 따라 1~2cm 차이가 날 수 있어요.</p>
+    <table class="t"><thead><tr><th scope="col" style="width:16%">사이즈</th><th scope="col" style="width:21%">목둘레</th><th scope="col" style="width:21%">가슴둘레</th><th scope="col" style="width:21%">등길이</th><th scope="col" style="width:21%">권장 체중</th></tr></thead>
+    <tbody>${chart.map((r) => `<tr><th scope="row">${esc(r.size)}</th><td>${esc(r.neck || '-')}</td><td>${esc(r.chest || '-')}</td><td>${esc(r.back || '-')}</td><td>${esc(r.weight || '-')}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="help">사이즈표를 준비하고 있어요.</p>'}
+    <p style="margin:12px 0 0"><a href="size-guide.html">재는 법 보기 →</a></p>
+  </section>
+
+  <section class="doc"><h2 id="notice">상품정보제공고시</h2>
+    <table class="t"><thead><tr><th scope="col" style="width:32%">항목</th><th scope="col" style="width:68%">내용</th></tr></thead>
+    <tbody>${noticeRows.map(([k, label]) => `<tr><th scope="row">${label}</th><td>${esc(notice[k] || '상세 설명 참고')}</td></tr>`).join('')}</tbody></table>
+  </section>
+
+  <section class="doc"><h2 id="reviews">리뷰 ${reviews?.length || 0}</h2>
+    ${reviews?.length ? reviews.map((r) => `<div class="review">
+      <p style="margin:0;color:var(--ink);font-weight:700">${'★'.repeat(r.rating)}<span style="color:var(--line)">${'★'.repeat(5 - r.rating)}</span>
+      <span class="help" style="font-weight:400;margin-left:8px">${new Date(r.created_at).toLocaleDateString('ko-KR')}${r.pet_info ? ` · ${esc(r.pet_info)}` : ''}</span></p>
+      <p style="margin:8px 0 0;white-space:pre-line">${esc(r.content)}</p>
+      ${r.image_urls?.length ? `<div style="display:flex;gap:8px;margin-top:10px">${r.image_urls.map((u) => `<img src="${esc(u)}" alt="리뷰 사진" style="width:88px;height:88px;object-fit:cover;border-radius:6px">`).join('')}</div>` : ''}
+    </div>`).join('') : '<div class="empty">아직 리뷰가 없어요. 구매 후 첫 리뷰를 남겨 주세요!</div>'}
+  </section>
+
+  <section class="doc"><h2 id="shipping">배송·교환</h2>
+    <div class="box" style="font-size:14px;line-height:1.8">
+      배송비 ${p.shipping_fee ? won(p.shipping_fee) : '무료'}${free ? `, ${won(free)} 이상 구매 시 무료` : ''}${s.extra_shipping_fee_jeju ? ` · 제주/도서산간 ${won(s.extra_shipping_fee_jeju)} 추가` : ''}<br>
+      교환·반품 주소: ${esc(s.return_address || '[교환·반품 주소]')}<br>
+      자세한 내용은 <a href="policy.html#refund">교환·반품 안내</a>를 확인해 주세요.
+    </div>
+  </section>`;
+
+function drawOptions() {
+  const colorBtns = colors.map((c) => `<button type="button" class="opt" data-color="${esc(c)}" aria-pressed="${state.color === c}" ${stockOf(c, null) <= 0 ? 'disabled' : ''}>${esc(c)}</button>`).join('');
+  const sizeBtns = sizes.map((z) => `<button type="button" class="opt" data-size="${esc(z)}" aria-pressed="${state.size === z}" ${stockOf(state.color, z) <= 0 ? 'disabled' : ''}>${esc(z)}</button>`).join('');
+  document.getElementById('options').innerHTML = `
+    ${colors.length ? `<fieldset style="border:0;margin:0 0 16px;padding:0"><legend style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px;padding:0">색상${state.color ? ` · <span style="font-weight:500">${esc(state.color)}</span>` : ''}</legend><div style="display:flex;flex-wrap:wrap;gap:8px">${colorBtns}</div></fieldset>` : ''}
+    ${sizes.length ? `<fieldset style="border:0;margin:0 0 16px;padding:0"><legend style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px;padding:0">사이즈 <a href="#sizechart" style="font-size:13px;font-weight:500;margin-left:6px">사이즈표</a></legend><div style="display:flex;flex-wrap:wrap;gap:8px">${sizeBtns}</div></fieldset>` : ''}`;
+  const v = findVariant();
+  const unit = salePrice(p) + (v?.extra_price || 0);
+  document.getElementById('picked').innerHTML = v ? `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--doc);border:1px solid var(--line-soft);border-radius:6px;padding:12px 14px;margin-bottom:14px">
+      <span style="font-size:14px;color:var(--ink);font-weight:600">${esc([v.color, v.size].filter(Boolean).join(' / ') || '기본')}${v.extra_price ? ` (+${won(v.extra_price)})` : ''}${v.stock <= 5 ? `<br><span class="help" style="font-weight:400">남은 수량 ${v.stock}개</span>` : ''}</span>
+      <div class="stepper"><button type="button" id="dec" aria-label="수량 줄이기">−</button><output aria-live="polite">${state.qty}</output><button type="button" id="inc" aria-label="수량 늘리기">+</button></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="help">총 상품 금액</span><span style="font-size:22px;font-weight:700;color:var(--ink)">${won(unit * state.qty)}</span></div>` : '';
+  const off = soldOut;
+  document.getElementById('add').disabled = off; document.getElementById('buy').disabled = off;
+  if (off) document.getElementById('buy').textContent = '품절';
+}
+if (!colors.length && !sizes.length && vs.length === 1) { /* 옵션 없는 상품 */ }
+drawOptions();
+
+page.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.color) { state.color = t.dataset.color; state.size = stockOf(state.color, state.size) > 0 ? state.size : null; state.qty = 1; drawOptions(); }
+  else if (t.dataset.size) { state.size = t.dataset.size; state.qty = 1; drawOptions(); }
+  else if (t.id === 'inc') { const v = findVariant(); state.qty = Math.min(state.qty + 1, v?.stock || 1, 99); drawOptions(); }
+  else if (t.id === 'dec') { state.qty = Math.max(state.qty - 1, 1); drawOptions(); }
+  else if (t.dataset.img) {
+    const i = +t.dataset.img;
+    document.getElementById('main-img').innerHTML = `<img src="${esc(images[i])}" alt="${esc(p.name)}">`;
+    document.querySelectorAll('[data-img]').forEach((b) => b.setAttribute('aria-current', b === t ? 'true' : 'false'));
+  }
+});
+
+function pick() {
+  const v = findVariant();
+  const msg = document.getElementById('opt-msg');
+  if (!v) { msg.textContent = colors.length && !state.color ? '색상을 선택해 주세요.' : '사이즈를 선택해 주세요.'; return null; }
+  if (v.stock < state.qty) { msg.textContent = '재고가 부족해요.'; return null; }
+  msg.textContent = '';
+  return v;
+}
+document.getElementById('add').addEventListener('click', () => { const v = pick(); if (v) { cart.add(v.id, state.qty); toast('장바구니에 담았어요'); } });
+document.getElementById('buy').addEventListener('click', () => {
+  const v = pick(); if (!v) return;
+  sessionStorage.setItem('lucy_buy_now', JSON.stringify([{ variantId: v.id, qty: state.qty }]));
+  location.href = 'checkout.html?now=1';
+});
+
+// 찜
+const { data: { session } } = await sb.auth.getSession();
+const wishBtn = document.getElementById('wish');
+if (session) {
+  const { data } = await sb.from('wishlists').select('product_id').eq('product_id', id).maybeSingle();
+  wishBtn.setAttribute('aria-pressed', data ? 'true' : 'false');
+}
+wishBtn.addEventListener('click', async () => {
+  if (!session) { toast('로그인하면 찜할 수 있어요'); return; }
+  const on = wishBtn.getAttribute('aria-pressed') === 'true';
+  const { error } = on ? await sb.from('wishlists').delete().eq('product_id', id).eq('user_id', session.user.id)
+    : await sb.from('wishlists').insert({ product_id: id, user_id: session.user.id });
+  if (!error) { wishBtn.setAttribute('aria-pressed', on ? 'false' : 'true'); toast(on ? '찜을 해제했어요' : '찜했어요'); }
+});
+</script>
+</body>
+</html>
