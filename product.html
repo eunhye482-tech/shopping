@@ -139,6 +139,8 @@ page.innerHTML = `
   <section class="doc"><h2 id="shipping">배송·교환</h2>
     <div class="box" style="font-size:14px;line-height:1.8">
       배송비 ${p.shipping_fee ? won(p.shipping_fee) : '무료'}${free ? `, ${won(free)} 이상 구매 시 무료` : ''}${s.extra_shipping_fee_jeju ? ` · 제주/도서산간 ${won(s.extra_shipping_fee_jeju)} 추가` : ''}<br>
+      ${s.ship_days ? `출고: ${esc(s.ship_days)}${s.courier ? ` (${esc(s.courier)})` : ''}<br>` : ''}
+      ${s.return_fee ? `단순 변심 반품 배송비: 편도 ${won(s.return_fee)}<br>` : ''}
       교환·반품 주소: ${esc(s.return_address || '[교환·반품 주소]')}<br>
       자세한 내용은 <a href="policy.html#refund">교환·반품 안내</a>를 확인해 주세요.
     </div>

@@ -34,7 +34,7 @@
 <main class="wrap section">
   <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:24px 0 20px">
     <div><p class="eyebrow">My page</p><h1 style="font-size:28px;letter-spacing:-.6px" id="hello">마이페이지</h1></div>
-    <button type="button" class="btn" id="logout">로그아웃</button>
+    <div style="display:flex;gap:8px"><button type="button" class="btn" id="logout">로그아웃</button></div>
   </div>
   <div class="stats" id="stats"></div>
   <div class="my">
@@ -46,7 +46,7 @@
 </main>
 <div id="site-footer"></div>
 <script type="module">
-import { sb, renderChrome, requireLogin, esc, won, toast, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, formatPhone, validPassword, authErrorText } from './assets/js/lib.js';
+import { sb, SUPABASE_URL, SUPABASE_KEY, renderChrome, requireLogin, esc, won, toast, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, formatPhone, validPassword, authErrorText } from './assets/js/lib.js';
 const session = await requireLogin();
 renderChrome();
 const uid = session.user.id;
@@ -59,6 +59,7 @@ async function loadProfile() {
   const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
   profile = data || {};
   document.getElementById('hello').textContent = `${profile.name || '회원'}님, 반가워요`;
+  if (profile.role === 'admin' && !document.getElementById('admin-link')) document.getElementById('logout').insertAdjacentHTML('beforebegin', '<a class="btn btn-primary" id="admin-link" href="admin.html">관리자 페이지</a>');
   const { count } = await sb.from('user_coupons').select('id', { count: 'exact', head: true }).is('used_at', null);
   const { count: orderCount } = await sb.from('orders').select('id', { count: 'exact', head: true }).neq('status', 'pending');
   document.getElementById('stats').innerHTML = `
@@ -69,7 +70,7 @@ async function loadProfile() {
 
 const views = {
   async orders() {
-    const { data } = await sb.from('orders').select('id,order_no,status,total_amount,created_at,courier,tracking_no,order_items(product_id,product_name,option_text,quantity,line_total)')
+    const { data } = await sb.from('orders').select('id,order_no,status,total_amount,created_at,courier,tracking_no,order_items(id,product_id,product_name,option_text,quantity,line_total,review_written)')
       .neq('status', 'pending').order('created_at', { ascending: false }).limit(50);
     if (!data?.length) return emptyState('아직 주문 내역이 없어요.');
     return data.map((o) => `<article class="box order">
@@ -77,7 +78,8 @@ const views = {
         <span><strong style="color:var(--ink)">${date(o.created_at)}</strong> <span class="help">주문번호 ${esc(o.order_no)}</span></span>
         <span class="status ${o.status}">${STATUS[o.status] || o.status}</span>
       </div>
-      ${o.order_items.map((i) => `<p style="margin:0 0 4px;font-size:14px"><a href="product.html?id=${i.product_id}" style="color:var(--ink)">${esc(i.product_name)}</a> <span class="help">${esc(i.option_text || '')} · ${i.quantity}개</span></p>`).join('')}
+      ${o.order_items.map((i) => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px;font-size:14px"><span><a href="product.html?id=${i.product_id}" style="color:var(--ink)">${esc(i.product_name)}</a> <span class="help">${esc(i.option_text || '')} · ${i.quantity}개</span></span>
+        ${['shipped', 'delivered'].includes(o.status) && i.product_id ? (i.review_written ? '<span class="help">리뷰 작성 완료</span>' : `<button type="button" class="btn" style="height:34px;padding:0 12px;font-size:13px" data-review-item="${i.id}" data-review-product="${i.product_id}" data-review-name="${esc(i.product_name)}">리뷰 쓰기</button>`) : ''}</div>`).join('')}
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line-soft);margin-top:10px;padding-top:10px">
         <span class="help">${o.tracking_no ? `${esc(o.courier || '택배')} ${esc(o.tracking_no)}` : ''}</span>
         <strong style="color:var(--ink)">${won(o.total_amount)}</strong>
@@ -148,7 +150,11 @@ const views = {
       <p id="pw-err" class="error" role="alert" style="margin:0 0 10px"></p>
       <button class="btn" type="submit">비밀번호 바꾸기</button>
     </form>
-    <p class="help" style="margin:16px 0 0">회원 탈퇴를 원하시면 고객센터로 알려 주세요. (탈퇴 버튼은 곧 추가돼요)</p>`;
+    <div class="box" style="margin-top:12px">
+      <h2 style="font-size:16px;margin-bottom:6px">회원 탈퇴</h2>
+      <p class="help" style="margin:0 0 12px;line-height:1.7">탈퇴하면 회원 정보, 배송지, 찜, 쿠폰, 적립금, 작성한 리뷰가 모두 삭제되고 되돌릴 수 없어요. 주문·결제 기록은 법에 따라 정해진 기간 동안 보관돼요. 배송 중인 주문이 있으면 완료 후에 탈퇴할 수 있어요.</p>
+      <button type="button" class="btn" id="withdraw" style="color:var(--red)">회원 탈퇴</button>
+    </div>`;
   },
 };
 
@@ -184,6 +190,10 @@ body.addEventListener('click', async (e) => {
       document.getElementById('a-addr2').focus();
     } }).open();
   }
+  if (b.dataset.reviewItem) { openReview(b); return; }
+  if (b.id === 'withdraw') { withdraw(b); return; }
+  if (b.id === 'rv-photo') { pickReviewPhotos(); return; }
+  if (b.dataset.rvDel !== undefined) { reviewPhotos.splice(+b.dataset.rvDel, 1); drawReviewPhotos(); return; }
   if (b.dataset.delAddr) { await sb.from('addresses').delete().eq('id', b.dataset.delAddr); toast('배송지를 삭제했어요'); route(); }
   if (b.dataset.default) {
     await sb.from('addresses').update({ is_default: false }).eq('user_id', uid);
@@ -195,6 +205,7 @@ body.addEventListener('click', async (e) => {
 body.addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = (id) => document.getElementById(id).value.trim();
+  if (e.target.id === 'review-form') { submitReview(e.target); return; }
   if (e.target.id === 'addr-form') {
     const err = document.getElementById('a-err');
     if (!v('a-name') || !/^01\d-\d{3,4}-\d{4}$/.test(v('a-phone')) || !v('a-zip')) { err.textContent = '받는 분, 연락처, 주소를 확인해 주세요.'; return; }
@@ -217,6 +228,90 @@ body.addEventListener('submit', async (e) => {
     err.textContent = ''; e.target.reset(); toast('비밀번호를 바꿨어요');
   }
 });
+
+// ───────── 리뷰 쓰기 ─────────
+let reviewPhotos = [];
+function openReview(b) {
+  document.getElementById('review-form')?.remove();
+  reviewPhotos = [];
+  b.closest('.order').insertAdjacentHTML('beforeend', `<form class="box" id="review-form" style="margin-top:12px;background:var(--doc)" data-item="${b.dataset.reviewItem}" data-product="${b.dataset.reviewProduct}" novalidate>
+    <h3 style="font-size:15px;margin:0 0 10px">${esc(b.dataset.reviewName)} 리뷰</h3>
+    <fieldset style="border:0;padding:0;margin:0 0 12px"><legend style="font-size:14px;font-weight:600;color:var(--ink);padding:0;margin-bottom:6px">별점</legend>
+      <div style="display:flex;gap:6px">${[5, 4, 3, 2, 1].map((n) => `<label style="display:inline-flex;align-items:center;gap:4px;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fff;cursor:pointer"><input type="radio" name="rating" value="${n}" ${n === 5 ? 'checked' : ''} style="accent-color:#23251d">${'★'.repeat(n)}</label>`).join('')}</div></fieldset>
+    <div class="field"><label for="rv-content">어떠셨나요? (10자 이상)</label><textarea class="input" id="rv-content" maxlength="1000" placeholder="사이즈, 착용감, 소재 느낌을 알려 주시면 다른 보호자님께 큰 도움이 돼요."></textarea></div>
+    <div class="field"><label for="rv-pet">우리 아이 정보 (선택)</label><input class="input" id="rv-pet" value="${esc(profile.pet_breed || '')}" placeholder="예: 말티즈 3.2kg, S 착용"></div>
+    <div class="field"><span style="font-size:14px;font-weight:600;color:var(--ink)">사진 (최대 3장, 선택)</span><div id="rv-photos" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div></div>
+    <p class="help" id="rv-point" style="margin:0 0 10px"></p>
+    <p class="error" id="rv-err" role="alert" style="margin:0 0 10px"></p>
+    <div style="display:flex;gap:8px"><button type="submit" class="btn btn-primary">리뷰 등록</button><button type="button" class="btn" onclick="this.closest('form').remove()">취소</button></div>
+  </form>`);
+  drawReviewPhotos();
+  getSettingsCached().then((s) => { document.getElementById('rv-point').textContent = `글 리뷰 ${won(s.review_point_text || 0)}, 포토 리뷰 ${won(s.review_point_photo || 0)} 적립돼요.`; });
+  document.getElementById('rv-content').focus();
+}
+let settingsP;
+function getSettingsCached() { settingsP ||= sb.from('shop_settings').select('review_point_text,review_point_photo').eq('id', 1).maybeSingle().then((r) => r.data || {}); return settingsP; }
+function drawReviewPhotos() {
+  const box = document.getElementById('rv-photos'); if (!box) return;
+  box.innerHTML = reviewPhotos.map((f, i) => `<span style="position:relative"><img src="${URL.createObjectURL(f)}" alt="리뷰 사진 ${i + 1}" style="width:72px;height:72px;object-fit:cover;border-radius:6px"><button type="button" data-rv-del="${i}" aria-label="사진 ${i + 1} 빼기" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer">✕</button></span>`).join('')
+    + (reviewPhotos.length < 3 ? '<button type="button" class="btn" id="rv-photo" style="height:72px">+ 사진</button>' : '');
+}
+function pickReviewPhotos() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/jpeg,image/png,image/webp'; i.multiple = true;
+  i.onchange = () => { reviewPhotos = [...reviewPhotos, ...i.files].slice(0, 3); drawReviewPhotos(); }; i.click();
+}
+async function shrinkImage(file) {
+  const img = await createImageBitmap(file).catch(() => null); if (!img) return file;
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  return blob || file;
+}
+async function submitReview(form) {
+  const err = document.getElementById('rv-err');
+  const content = document.getElementById('rv-content').value.trim();
+  if (content.length < 10) { err.textContent = '10자 이상 써 주세요.'; return; }
+  const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = '등록 중…';
+  try {
+    const urls = [];
+    for (const f of reviewPhotos) {
+      const blob = await shrinkImage(f);
+      const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await sb.storage.from('reviews').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw error;
+      urls.push(sb.storage.from('reviews').getPublicUrl(path).data.publicUrl);
+    }
+    const { error } = await sb.from('reviews').insert({
+      product_id: form.dataset.product, user_id: uid, order_item_id: form.dataset.item,
+      rating: Number(new FormData(form).get('rating')), content, pet_info: document.getElementById('rv-pet').value.trim() || null, image_urls: urls,
+    });
+    if (error) throw error;
+    toast('리뷰를 등록했어요. 적립금이 들어갔어요!');
+    await loadProfile(); route();
+  } catch (e) {
+    console.error(e); err.textContent = '등록하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    btn.disabled = false; btn.textContent = '리뷰 등록';
+  }
+}
+
+// ───────── 회원 탈퇴 ─────────
+async function withdraw(b) {
+  if (!confirm('정말 탈퇴할까요?\n회원 정보, 쿠폰, 적립금, 리뷰가 모두 삭제되고 되돌릴 수 없어요.')) return;
+  b.disabled = true;
+  const { data: { session: s } } = await sb.auth.getSession();
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/delete-account`, { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, apikey: SUPABASE_KEY } });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = { open_orders: '배송이 끝나지 않은 주문이 있어요. 주문이 끝난 뒤에 탈퇴할 수 있어요.', admin_account: '관리자 계정은 여기서 탈퇴할 수 없어요.' }[out.error] || '탈퇴하지 못했어요. 고객센터로 문의해 주세요.';
+      alert(msg); b.disabled = false; return;
+    }
+    await sb.auth.signOut();
+    alert('탈퇴가 완료됐어요. 그동안 루시를 이용해 주셔서 감사해요.');
+    location.replace('index.html');
+  } catch { alert('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.'); b.disabled = false; }
+}
 
 document.getElementById('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('index.html'); });
 await loadProfile();

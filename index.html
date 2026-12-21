@@ -27,6 +27,10 @@
     <div class="hero-art"><img src="assets/img/hero-dog.svg" alt="줄무늬 니트와 목도리를 한 강아지 그림"></div>
   </section>
 
+  <section id="banners" aria-label="기획전" hidden style="padding:0 0 40px">
+    <div id="banner-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px"></div>
+  </section>
+
   <section class="section" aria-labelledby="best-title">
     <div class="section-head">
       <div><p class="eyebrow">Best</p><h2 id="best-title">많이 찾는 옷</h2></div>
@@ -55,8 +59,19 @@
 <div id="site-footer"></div>
 
 <script type="module">
-import { sb, renderChrome, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, CATEGORIES } from './assets/js/lib.js';
+import { sb, esc, renderChrome, productCard, emptyState, bindWishButtons, PRODUCT_FIELDS, CATEGORIES } from './assets/js/lib.js';
 renderChrome();
+
+// 메인 배너 (관리자 페이지에서 등록)
+sb.from('banners').select('title,subtitle,image_url,link_url').order('sort_order').limit(6).then(({ data }) => {
+  if (!data?.length) return;
+  document.getElementById('banner-grid').innerHTML = data.map((b) => {
+    const href = /^(https?:\/\/|[a-z0-9-]+\.html)/i.test(b.link_url || '') ? b.link_url : null;
+    const inner = `<img src="${esc(b.image_url)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover">${b.title || b.subtitle ? `<div style="padding:14px 16px"><strong style="display:block;color:var(--ink);font-size:16px">${esc(b.title || '')}</strong><span class="help">${esc(b.subtitle || '')}</span></div>` : ''}`;
+    return href ? `<a class="card" href="${esc(href)}" style="color:inherit">${inner}</a>` : `<div class="card">${inner}</div>`;
+  }).join('');
+  document.getElementById('banners').hidden = false;
+});
 
 const tabs = [['all', '전체'], ...CATEGORIES.slice(0, 5)];
 const { data: cats } = await sb.from('categories').select('id,slug');
