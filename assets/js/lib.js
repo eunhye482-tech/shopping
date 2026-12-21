@@ -178,6 +178,7 @@ export function safeNext(fallback = 'index.html') {
 
 export function authErrorText(err) {
   const m = (err?.message || '').toLowerCase();
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return '지금은 오픈 준비 중이라 회원가입을 받지 않아요. 오픈하면 알려 드릴게요!';
   if (m.includes('invalid login')) return '이메일 또는 비밀번호가 맞지 않아요.';
   if (m.includes('email not confirmed')) return '메일함에서 가입 확인 메일의 링크를 먼저 눌러 주세요.';
   if (m.includes('already registered') || m.includes('already been registered')) return '이미 가입된 이메일이에요. 로그인해 주세요.';
